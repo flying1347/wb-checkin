@@ -6,9 +6,11 @@
   const base = t.domain === 'www.workbuddy.ai' ? 'https://www.workbuddy.ai' : 'https://www.workbuddy.ai';
   const headers = access => ({
     'Content-Type': 'application/json',
+    'Accept': 'application/json',
     'Authorization': 'Bearer ' + access,
     'X-User-Id': t.uid,
     'X-Domain': t.domain || 'www.workbuddy.ai',
+    'User-Agent': 'WorkBuddy/5.12.5',
   });
   const post = async (path, body, hdr) => {
     const r = await fetch(base + path, { method: 'POST', headers: hdr, body: JSON.stringify(body || {}) });
