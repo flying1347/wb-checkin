@@ -43,6 +43,9 @@ jobs:
             sleep 10
           done
           if [ "$ok" != "yes" ]; then echo "FAILED after retries"; exit 1; fi
+      - name: Checkin 87adee via Actions
+        env:/n          TOKEN_87ADEE: ${{ secrets.TOKEN_87ADEE }}
+        run: node scripts/checkin_87.js
       - name: Fetch credits and publish to public file
         run: |
           curl -sS -m 55 "https://wb-checkin.vercel.app/api/sum" -o credits.json || echo '{"error":"fetch failed"}' > credits.json
