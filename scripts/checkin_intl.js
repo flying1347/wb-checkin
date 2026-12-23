@@ -12,8 +12,9 @@
   });
   const post = async (path, body, hdr) => {
     const r = await fetch(base + path, { method: 'POST', headers: hdr, body: JSON.stringify(body || {}) });
-    let j = null; try { j = await r.json(); } catch {}
-    return { status: r.status, j };
+    const text = await r.text();
+    let j = null; try { j = JSON.parse(text); } catch {}
+    return { status: r.status, j, text };
   };
   const path = '/v2/billing/meter/daily-checkin';
   let res = await post(path, {}, headers(t.access_token));
@@ -36,5 +37,5 @@
   const code = res.j && res.j.code;
   const ok = res.status === 200 && (code === 0 || code === 10001);
   console.log('[intl] HTTP=' + res.status + ' code=' + code + ' msg=' + (res.j && res.j.msg) + ' ok=' + ok);
-  if (!ok) console.log('[intl] response=' + JSON.stringify(res.j));
+  if (!ok) console.log('[intl] response=' + String(res.text).slice(0, 300));
 })().catch(e => { console.log('[intl] ERROR ' + e.message); });
