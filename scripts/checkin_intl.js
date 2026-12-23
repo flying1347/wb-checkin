@@ -3,6 +3,7 @@
 const cp = require('child_process');
 const t = JSON.parse(process.env.TOKEN_INTL || '{}');
 if (!t.access_token || !t.uid) { console.log('[intl] missing TOKEN_INTL'); process.exit(0); }
+console.log('[intl] diag uid=' + t.uid.slice(0, 8) + ' ATlen=' + t.access_token.length + ' RTlen=' + (t.refresh_token || '').length + ' domain=' + t.domain);
 
 function post(path, extraHeaders) {
   const args = ['-sS', '-m', '30', '-o', '/tmp/intl_resp.txt', '-w', '%{http_code}',
