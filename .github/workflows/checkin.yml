@@ -47,6 +47,10 @@ jobs:
         env:
           TOKEN_87ADEE: ${{ secrets.TOKEN_87ADEE }}
         run: node scripts/checkin_87.js
+      - name: Checkin international via Actions
+        env:
+          TOKEN_INTL: ${{ secrets.TOKEN_INTL }}
+        run: node scripts/checkin_intl.js
       - name: Fetch credits and publish to public file
         run: |
           curl -sS -m 55 "https://wb-checkin.vercel.app/api/sum" -o credits.json || echo '{"error":"fetch failed"}' > credits.json
