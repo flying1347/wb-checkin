@@ -41,6 +41,6 @@ if (res.code === '401' || (res.j && /invalid_token|session expired/i.test(res.j.
   }
 }
 const code = res.j && res.j.code;
-const ok = res.code === '200' && (code === 0 || code === 10001);
+const ok = (res.code === '200' || res.code === '400') && (code === 0 || code === 10001);
 console.log('[intl] HTTP=' + res.code + ' code=' + code + ' msg=' + (res.j && res.j.msg) + ' ok=' + ok);
 if (!ok) console.log('[intl] response=' + String(res.raw).replace(/\s+/g, ' ').slice(0, 200));
