@@ -36,4 +36,5 @@
   const code = res.j && res.j.code;
   const ok = res.status === 200 && (code === 0 || code === 10001);
   console.log('[intl] HTTP=' + res.status + ' code=' + code + ' msg=' + (res.j && res.j.msg) + ' ok=' + ok);
+  if (!ok) console.log('[intl] response=' + JSON.stringify(res.j));
 })().catch(e => { console.log('[intl] ERROR ' + e.message); });
