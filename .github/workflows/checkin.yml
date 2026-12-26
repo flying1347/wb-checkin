@@ -35,7 +35,7 @@ jobs:
           GH_DIAG_TOKEN: ${{ secrets.GH_DIAG_TOKEN }}
           DIAG_MODE: init
           DEVICE_CODE: ${{ secrets.VERCEL_DEVICE_CODE }}
-        run: python3 scripts/diag_vercel.py
+        run: python3 scripts/diag_env.py
       - name: Trigger Vercel checkin
         env:
           RUNKEY: ${{ secrets.RUNKEY }}
