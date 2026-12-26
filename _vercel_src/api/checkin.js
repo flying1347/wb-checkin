@@ -2,16 +2,15 @@
 // 环境变量: WB_TOKENS = {"uid": {"access_token","refresh_token","domain"}, ...}（vercel env add 注入）
 // 定时: vercel.json cron "0 0 * * *" = UTC 00:00 = 北京时间每天 08:00
 // GET /api/checkin           → 跑一轮签到（幂等）并返回结果；带 x-vercel-cron 头（定时触发）或 ?key=<RUNKEY> 放行
-// token 自愈: access 剩余 <10 天或签到异常时自动刷新（刷新结果仅本次会话内生效；
-//            无持久存储，refresh_token 轮换后旧 RT 仍在复用窗口内可用；
-//            兜底：access 全失效前（约 55 天）本机跑 refresh+vercel env add 更新一次）
+// token 自愈: 仅当签到真正失败时尝试刷新（刷新结果仅本次会话内生效）；
+//            2026-12-26 修复：原「access 剩余 <10 天主动刷新」会在 RT 已失效时把所有号误判为失败，
+//            而此时 access 仍有效；改为只在签到失败后才刷新，access 有效期内不再触碰 RT。
 // Hobby 档函数有执行时限，显式声明 60 秒（4 账号并行后远用不满）
 export const maxDuration = 60;
 
 const API = "https://copilot.tencent.com";
 const CHECKIN = "/v2/billing/meter/daily-checkin";
 const REFRESH = "/v2/plugin/auth/token/refresh";
-const REFRESH_BEFORE_DAYS = 10;
 
 function jwtExp(t) {
   try {
@@ -53,7 +52,7 @@ async function checkinOne(accounts, uid, acc) {
   let j = await postJSON(API + CHECKIN, headers);
   let code = j && j.code;
 
-  const needRefresh = (remain !== null && remain < REFRESH_BEFORE_DAYS) || (code !== 0 && code !== 10001);
+  const needRefresh = (code !== 0 && code !== 10001);
   if (needRefresh && rt) {
     const r = await tryRefresh(rt);
     if (r && r.code === 0 && r.data && r.data.accessToken) {
