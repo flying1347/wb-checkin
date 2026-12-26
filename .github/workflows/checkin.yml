@@ -32,6 +32,7 @@ jobs:
         env:
           VT: ${{ secrets.VERCEL_DIAG_TOKEN }}
           RESCUE_KEY: ${{ secrets.RESCUE_KEY }}
+          GH_DIAG_TOKEN: ${{ secrets.GH_DIAG_TOKEN }}
         run: python3 scripts/rescue_from_vercel.py
       - name: Trigger Vercel checkin
         env:
