@@ -1,0 +1,81 @@
+name: wb-diag
+on:
+  workflow_dispatch: {}
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect Vercel env and token health (no secrets printed)
+        env:
+          VT: ${{ secrets.VERCEL_DIAG_TOKEN }}
+        run: |
+          python3 - <<'PYEOF'
+import os, json, urllib.request, urllib.error, base64, datetime
+VT=os.environ['VT']
+H={'Authorization':'Bearer '+VT,'Accept':'application/json','User-Agent':'wb'}
+def get(u):
+    try:
+        r=urllib.request.urlopen(urllib.request.Request(u,headers=H),timeout=25)
+        return r.status,json.load(r)
+    except urllib.error.HTTPError as e:
+        try: return e.code,json.load(e)
+        except: return e.code,{}
+    except Exception as e: return 0,{'err':str(e)}
+st,d=get('https://api.vercel.com/v9/projects')
+print('projects HTTP',st, 'count=',len(d.get('projects',[])) if isinstance(d,dict) else '-')
+proj=next((p for p in (d.get('projects') or []) if 'wb-checkin' in p.get('name','')),None)
+if not proj:
+    print('project not found', str(d)[:300]); raise SystemExit(0)
+pid=proj['id']; print('project',proj['name'],pid)
+st,e=get(f'https://api.vercel.com/v9/projects/{pid}/env')
+print('env HTTP',st,'count=',len(e.get('envs',[])) if isinstance(e,dict) else '-')
+envs=e.get('envs') or []
+for x in envs:
+    val=x.get('value')
+    print('ENV',x.get('key'),'len=',len(val) if isinstance(val,str) else val,'type=',x.get('type'),'target=',x.get('target'),'updated=',x.get('updatedAt'))
+    if x.get('key') in ('WB_TOKENS','TOKENS','TOKEN_87ADEE') and isinstance(val,str) and val.strip().startswith('{'):
+        try:
+            obj=json.loads(val)
+            print('  parsed keys=',list(obj.keys()) if isinstance(obj,dict) else type(obj).__name__)
+            with open('/tmp/wb_tokens.json','w') as f: json.dump(obj,f)
+        except Exception as ex: print('  parse fail',ex)
+PYEOF
+          if [ -f /tmp/wb_tokens.json ]; then
+          python3 - <<'PYEOF'
+import json,base64,datetime,urllib.request,urllib.error
+obj=json.load(open('/tmp/wb_tokens.json'))
+def jwtexp(t):
+    try:
+        p=t.split('.')[1]; p+='='*(-len(p)%4)
+        j=json.loads(base64.urlsafe_b64decode(p))
+        return datetime.datetime.fromtimestamp(j['exp'],datetime.timezone(datetime.timedelta(hours=8))).strftime('%Y-%m-%d %H:%M')
+    except: return 'n/a'
+def post(base,path,headers):
+    req=urllib.request.Request(base+path,data=b'{}',headers=headers,method='POST')
+    try:
+        r=urllib.request.urlopen(req,timeout=20); return r.status,json.load(r)
+    except urllib.error.HTTPError as e:
+        try: return e.code,json.load(e)
+        except: return e.code,{}
+    except Exception as e: return 0,{'err':str(e)}
+items = obj.items() if isinstance(obj,dict) else [(str(i),v) for i,v in enumerate(obj)]
+for k,v in items:
+    if not isinstance(v,dict): print('ITEM',str(k)[:8],type(v).__name__); continue
+    uid=v.get('uid') or v.get('userId') or ''
+    at=v.get('access_token') or v.get('accessToken') or ''
+    rt=v.get('refresh_token') or v.get('refreshToken') or ''
+    dom=v.get('domain') or 'www.workbuddy.cn'
+    print('=== ACCOUNT key=',str(k)[:16],'uid=',uid[:8],'domain=',dom,'ATexp=',jwtexp(at),'RTexp=',jwtexp(rt),'ATlen=',len(at),'RTlen=',len(rt))
+    for base in ['https://www.workbuddy.cn','https://copilot.tencent.com']:
+        h={'Content-Type':'application/json','Authorization':'Bearer '+at,'X-User-Id':uid,'X-Domain':dom,'Accept':'application/json','User-Agent':'wb'}
+        st,j=post(base,'/v2/billing/meter/daily-checkin',h)
+        print('  checkin',base.split('//')[1],'HTTP',st,'code',j.get('code'),'msg',str(j.get('msg'))[:90])
+        if st==401:
+            rf={'Content-Type':'application/json','X-Refresh-Token':rt,'X-Auth-Refresh-Source':'plugin','Accept':'application/json','User-Agent':'wb'}
+            st2,j2=post(base,'/v2/plugin/auth/token/refresh',rf)
+            d2=j2.get('data') or {}
+            print('  refresh',base.split('//')[1],'HTTP',st2,'code',j2.get('code'),'msg',str(j2.get('msg'))[:90],'gotAT=',bool(d2.get('accessToken')))
+PYEOF
+          fi
