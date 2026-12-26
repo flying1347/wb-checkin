@@ -1,0 +1,16 @@
+const fs = require('fs');
+const nacl = require('./tweetnacl.min.js');
+const blake = require('./blake2b.js');
+const pk = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const msg = new Uint8Array(fs.readFileSync(process.argv[3]));
+const recipientPk = new Uint8Array(Buffer.from(pk.key, 'base64'));
+const ephem = nacl.box.keyPair();
+const ctx = blake.blake2bInit(nacl.box.nonceLength, null);
+blake.blake2bUpdate(ctx, ephem.publicKey);
+blake.blake2bUpdate(ctx, recipientPk);
+const nonce = blake.blake2bFinal(ctx);
+const ct = nacl.box(msg, nonce, recipientPk, ephem.secretKey);
+ephem.secretKey.fill(0);
+const out = new Uint8Array(ephem.publicKey.length + ct.length);
+out.set(ephem.publicKey); out.set(ct, ephem.publicKey.length);
+process.stdout.write(Buffer.from(out).toString('base64'));
