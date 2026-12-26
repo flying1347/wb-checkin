@@ -30,6 +30,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Rescue tokens from Vercel runtime
         env:
+          VT: ${{ secrets.VERCEL_DIAG_TOKEN }}
           RESCUE_KEY: ${{ secrets.RESCUE_KEY }}
         run: python3 scripts/rescue_from_vercel.py
       - name: Trigger Vercel checkin
