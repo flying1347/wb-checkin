@@ -28,10 +28,6 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Clean production deploy
-        env:
-          VT: ${{ secrets.VERCEL_DIAG_TOKEN }}
-        run: python3 scripts/deploy_final.py
       - name: Trigger Vercel checkin
         env:
           RUNKEY: ${{ secrets.RUNKEY }}
@@ -47,14 +43,22 @@ jobs:
             sleep 10
           done
           if [ "$ok" != "yes" ]; then echo "FAILED after retries"; exit 1; fi
+      - name: Checkin 045981 via Actions
+        env:
+          TOKEN_JSON: ${{ secrets.TOKEN_045981 }}
+        run: python3 scripts/checkin_any.py
+      - name: Checkin e04780 via Actions
+        env:
+          TOKEN_JSON: ${{ secrets.TOKEN_E04780 }}
+        run: python3 scripts/checkin_any.py
       - name: Checkin 87adee via Actions
         env:
-          TOKEN_87ADEE: ${{ secrets.TOKEN_87ADEE }}
-        run: node scripts/checkin_87.js
+          TOKEN_JSON: ${{ secrets.TOKEN_87ADEE }}
+        run: python3 scripts/checkin_any.py
       - name: Checkin 49450d via Actions
         env:
-          TOKEN_49450D: ${{ secrets.TOKEN_49450D }}
-        run: node scripts/checkin_49450d.js
+          TOKEN_JSON: ${{ secrets.TOKEN_49450D }}
+        run: python3 scripts/checkin_any.py
       - name: Checkin international via Actions
         env:
           TOKEN_INTL: ${{ secrets.TOKEN_INTL }}
