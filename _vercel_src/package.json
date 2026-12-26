@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "adm-zip": "^0.6.1",
+    "vercel": "^68.4.0"
+  }
+}
