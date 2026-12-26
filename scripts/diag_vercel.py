@@ -5,11 +5,17 @@ VTR = os.environ.get('VTR', '')
 VT = os.environ.get('VT', '')
 
 def refresh_vercel(rt):
-    for ep in ['https://api.vercel.com/login/oauth/token',
-               'https://api.vercel.com/v2/oauth/access_token',
-               'https://api.vercel.com/oauth/token']:
+    cid = 'cl_HYyOPBNtFMfHhaUn9L4QPfTZz6TP47bp'
+    eps = ['https://api.vercel.com/login/oauth/token']
+    try:
+        meta = json.load(urllib.request.urlopen('https://vercel.com/.well-known/openid-configuration', timeout=20))
+        print('discovery token_endpoint=', meta.get('token_endpoint'))
+        if meta.get('token_endpoint'): eps.insert(0, meta['token_endpoint'])
+    except Exception as e:
+        print('discovery ERR', str(e)[:100])
+    for ep in eps:
         try:
-            body = urllib.parse.urlencode({'grant_type': 'refresh_token', 'refresh_token': rt}).encode()
+            body = urllib.parse.urlencode({'client_id': cid, 'grant_type': 'refresh_token', 'refresh_token': rt}).encode()
             req = urllib.request.Request(ep, data=body, headers={'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json', 'User-Agent': 'wb'}, method='POST')
             r = urllib.request.urlopen(req, timeout=20)
             j = json.load(r)
