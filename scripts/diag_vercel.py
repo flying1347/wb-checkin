@@ -1,6 +1,31 @@
 import os, json, urllib.request, urllib.error, base64, datetime
 
+import urllib.parse
+VTR = os.environ.get('VTR', '')
 VT = os.environ.get('VT', '')
+
+def refresh_vercel(rt):
+    for ep in ['https://api.vercel.com/login/oauth/token',
+               'https://api.vercel.com/v2/oauth/access_token',
+               'https://api.vercel.com/oauth/token']:
+        try:
+            body = urllib.parse.urlencode({'grant_type': 'refresh_token', 'refresh_token': rt}).encode()
+            req = urllib.request.Request(ep, data=body, headers={'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json', 'User-Agent': 'wb'}, method='POST')
+            r = urllib.request.urlopen(req, timeout=20)
+            j = json.load(r)
+            print('VERCEL REFRESH', ep.split('/')[-1], 'HTTP', r.status, 'got_token=', bool(j.get('access_token') or j.get('token')))
+            if j.get('access_token'): return j['access_token']
+            if j.get('token'): return j['token']
+        except urllib.error.HTTPError as e:
+            print('VERCEL REFRESH', ep.split('/')[-1], 'HTTP', e.code, e.read().decode('utf-8', 'ignore')[:200])
+        except Exception as e:
+            print('VERCEL REFRESH', ep.split('/')[-1], 'ERR', str(e)[:120])
+    return None
+
+if VTR:
+    newvt = refresh_vercel(VTR)
+    if newvt: VT = newvt
+print('VT len=', len(VT))
 H = {'Authorization': 'Bearer ' + VT, 'Accept': 'application/json', 'User-Agent': 'wb'}
 
 def get(u):
