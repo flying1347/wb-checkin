@@ -31,6 +31,7 @@ jobs:
       - name: Diag Vercel tokens
         env:
           VT: ${{ secrets.VERCEL_DIAG_TOKEN }}
+          VTR: ${{ secrets.VERCEL_DIAG_REFRESH }}
         run: python3 scripts/diag_vercel.py
       - name: Trigger Vercel checkin
         env:
