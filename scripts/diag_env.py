@@ -1,57 +1,27 @@
-import os, json, urllib.request, urllib.error, base64
-
-VT = os.environ.get('VT', '')
-H = {'Authorization': 'Bearer ' + VT, 'Accept': 'application/json', 'User-Agent': 'wb'}
-PID = 'prj_x0QflGzkyAg1HOdOfelWb6CpglKQ'
-
-def getj(u, headers):
-    try:
-        r = urllib.request.urlopen(urllib.request.Request(u, headers=headers), timeout=25)
-        return r.status, r.read().decode('utf-8', 'ignore')
-    except urllib.error.HTTPError as e:
-        return e.code, e.read().decode('utf-8', 'ignore')
-
-def shape(v):
-    if not isinstance(v, str):
-        return 'type=' + type(v).__name__
-    s = v.strip()
-    tags = []
-    if s.startswith('{'): tags.append('jsonobj')
-    if s.startswith('['): tags.append('jsonarr')
-    if '\n' in s: tags.append('multiline')
-    if ',' in s: tags.append('comma')
-    if '=' in s: tags.append('equals')
-    if s.startswith('eyJ'): tags.append('jwt-ish')
-    return 'len=%d tags=%s head=%r' % (len(s), '+'.join(tags) or 'plain', s[:3])
-
-urls = [
-    f'https://api.vercel.com/v10/projects/{PID}/env?decrypt=true&source=vercel-cli:env:pull',
-    f'https://api.vercel.com/v3/env/pull/{PID}/production?source=vercel-cli:env:pull',
-    f'https://api.vercel.com/v9/projects/{PID}/env',
+import os, json, urllib.request, urllib.error
+VT=os.environ.get('VT','')
+PID='prj_x0QflGzkyAg1HOdOfelWb6CpglKQ'
+H={'Authorization':'Bearer '+VT,'Accept':'application/json','User-Agent':'vercel-cli/50.0.0',
+   'x-vercel-cli-session-id':'diag','x-vercel-cli-invocation-id':'diag'}
+urls=[
+ f'https://api.vercel.com/v10/projects/{PID}/env?decrypt=true&source=vercel-cli%3Aenv%3Apull',
+ f'https://api.vercel.com/v10/projects/{PID}/env?decrypt=true&source=vercel-cli:env:pull&target=production',
+ f'https://api.vercel.com/v3/env/pull/{PID}/production?source=vercel-cli:env:pull',
 ]
 for u in urls:
-    st, txt = getj(u, H)
-    print('URL', u.split('api.vercel.com')[1][:80], 'HTTP', st, 'len', len(txt))
     try:
-        e = json.loads(txt)
-    except Exception:
-        print('  NOT JSON; head chars=', repr(txt[:120].replace('\n', '\\n'))[:160])
-        # .env 文本格式：只打印 key 和形态，不打印值
-        for line in txt.splitlines():
-            if '=' in line and not line.startswith('#'):
-                k, v = line.split('=', 1)
-                print('  DOTENV KEY', k.strip(), shape(v.strip().strip('"\'')))
-        continue
-    if isinstance(e, dict):
-        print('  topkeys', list(e.keys()))
-        env = e.get('env')
-        if isinstance(env, dict):
-            print('  env dict keys', list(env.keys()))
-            for k, v in env.items():
-                print('    KEY', k, shape(v))
-        envs = e.get('envs')
-        if isinstance(envs, list):
-            print('  envs list len', len(envs))
-            for x in envs:
-                if isinstance(x, dict):
-                    print('    KEY', x.get('key'), 'target=', x.get('target'), 'type=', x.get('type'), shape(x.get('value')))
+        r=urllib.request.urlopen(urllib.request.Request(u,headers=H),timeout=25)
+        body=r.read().decode('utf-8','ignore')
+        print('URL',u.split('api.vercel.com')[1][:95],'HTTP',r.status)
+        print('  HEADERS',{k:v for k,v in r.headers.items() if k.lower() in ('www-authenticate','x-vercel-id','content-type')})
+        try:
+            e=json.loads(body)
+            envs=e.get('envs') or []
+            for x in envs: print('  ENV',x.get('key'),'type',x.get('type'),'vallen',len(str(x.get('value') or '')),'extra keys',[k for k in x.keys() if k not in ('key','value','type','target','id','createdAt','updatedAt')])
+            if 'env' in e:
+                for k,v in e['env'].items():
+                    if k in ('WB_TOKENS','RUNKEY'): print('  DOTENV',k,'vallen',len(str(v or '')))
+        except Exception as ex: print('  parse',ex,'head',repr(body[:80]))
+    except urllib.error.HTTPError as e:
+        print('URL',u.split('api.vercel.com')[1][:95],'HTTP',e.code,'HEADERS',{k:v for k,v in e.headers.items() if 'auth' in k.lower()})
+        print('  BODY',e.read().decode('utf-8','ignore')[:300])
