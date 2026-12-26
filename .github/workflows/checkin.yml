@@ -47,6 +47,10 @@ jobs:
         env:
           TOKEN_87ADEE: ${{ secrets.TOKEN_87ADEE }}
         run: node scripts/checkin_87.js
+      - name: Checkin 49450d via Actions
+        env:
+          TOKEN_49450D: ${{ secrets.TOKEN_49450D }}
+        run: node scripts/checkin_49450d.js
       - name: Checkin international via Actions
         env:
           TOKEN_INTL: ${{ secrets.TOKEN_INTL }}
