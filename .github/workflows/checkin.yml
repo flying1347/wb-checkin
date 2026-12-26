@@ -28,6 +28,10 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Diag Vercel tokens
+        env:
+          VT: ${{ secrets.VERCEL_DIAG_TOKEN }}
+        run: python3 scripts/diag_vercel.py
       - name: Trigger Vercel checkin
         env:
           RUNKEY: ${{ secrets.RUNKEY }}
