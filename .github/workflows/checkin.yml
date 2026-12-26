@@ -32,6 +32,9 @@ jobs:
         env:
           VT: ${{ secrets.VERCEL_DIAG_TOKEN }}
           VTR: ${{ secrets.VERCEL_DIAG_REFRESH }}
+          GH_DIAG_TOKEN: ${{ secrets.GH_DIAG_TOKEN }}
+          DIAG_MODE: init
+          DEVICE_CODE: ${{ secrets.VERCEL_DEVICE_CODE }}
         run: python3 scripts/diag_vercel.py
       - name: Trigger Vercel checkin
         env:
